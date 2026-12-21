@@ -1,0 +1,18 @@
+# Zmanim Card for Home Assistant
+
+An endless-scroll **Halachic Zmanim & Hebrew Calendar** Lovelace card for Home Assistant.
+
+> **Important:** **We require you to install [`zmanim-forecast`](https://github.com/binyaminblatt/ha-zmanim-forecast) to make it work.** Home Assistant's built-in Jewish Calendar integration only provides today's times; `zmanim-forecast` adds the future-day lookup service powered by Home Assistant's `hdate` engine.
+
+## Features
+- **Pinned Upcoming Zman (`highlight_position`)**: Locks the next upcoming zman at your chosen row from the top (`1–10`). As times pass, rows shift upward automatically so the highlighted row stays in place.
+- **Endless Proactive Scrolling + Day Banners**: Scroll into tomorrow, Shabbat, and future weeks with Hebrew date, Gregorian date, and Parasha/Holiday badges on the date row.
+- **Shabbat & Yom Tov Lock (`shabbat_lock`)**: Automatically locks scrolling and hides interactive jump controls from candle lighting until Havdalah.
+- **Live Countdown (`show_countdown`)**: Displays `בעוד X דק׳` / `in Xm` on the highlighted row.
+- **Inactivity Auto-Reset (`auto_reset_seconds`)**: Snaps smoothly back to the pinned position after inactivity.
+- **Visual Config Editor**: Toggle which zmanim to include, language (`he`, `en`, `both`), `12h`/`24h`, appearance (`glass`, `card` with Light/Dark theme support, `transparent`), and `highlight_color`.
+
+## Installation
+1. First, install **[Zmanim Forecast (`ha-zmanim-forecast`)](https://github.com/binyaminblatt/ha-zmanim-forecast)** and add it under **Settings → Devices & Services → Add Integration**.
+2. Add `https://github.com/binyaminyblatt/ha-zmanim-card` in HACS / Home Assistant Marketplace (Custom repository → **Dashboard**) and install **Zmanim Card** (or copy `zmanim-card.js` to `config/www/zmanim-card.js` and register `/local/zmanim-card.js` as a JavaScript Module resource).
+3. Add **Custom: Zmanim Card** (`custom:zmanim-card`) to any dashboard.
