@@ -2,7 +2,7 @@
 
 An endless-scroll **Halachic Zmanim & Hebrew Calendar** Lovelace card for Home Assistant.
 
-![Zmanim Card Preview](docs/preview.png)
+![Zmanim Card Preview](https://raw.githubusercontent.com/binyaminyblatt/ha-zmanim-card/main/docs/preview.png)
 
 > **Important:** **We require you to install [`zmanim-forecast`](https://github.com/binyaminblatt/ha-zmanim-forecast) to make it work.** Home Assistant's built-in Jewish Calendar integration only provides today's times; `zmanim-forecast` adds the future-day lookup service powered by Home Assistant's `hdate` engine.
 
