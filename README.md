@@ -4,7 +4,7 @@ An endless-scroll **Halachic Zmanim & Hebrew Calendar** Lovelace card for Home A
 
 ![Zmanim Card Preview](https://raw.githubusercontent.com/binyaminyblatt/ha-zmanim-card/main/docs/preview.png)
 
-> **Important:** **We require you to install [`zmanim-forecast`](https://github.com/binyaminblatt/ha-zmanim-forecast) to make it work.** Home Assistant's built-in Jewish Calendar integration only provides today's times; `zmanim-forecast` adds the future-day lookup service powered by Home Assistant's `hdate` engine.
+> **Important:** **We require you to install [`zmanim-forecast`](https://github.com/binyaminyblatt/ha-zmanim-forecast) to make it work.** Home Assistant's built-in Jewish Calendar integration only provides today's times; `zmanim-forecast` adds the future-day lookup service powered by Home Assistant's `hdate` engine.
 
 ## Features
 - **Pinned Upcoming Zman (`highlight_position`)**: Locks the next upcoming zman at your chosen row from the top (`1–10`). As times pass, rows shift upward automatically so the highlighted row stays in place.
@@ -15,6 +15,9 @@ An endless-scroll **Halachic Zmanim & Hebrew Calendar** Lovelace card for Home A
 - **Visual Config Editor**: Toggle which zmanim to include, language (`he`, `en`, `both`), `12h`/`24h`, appearance (`glass`, `card` with Light/Dark theme support, `transparent`), and `highlight_color`.
 
 ## Installation
-1. First, install **[Zmanim Forecast (`ha-zmanim-forecast`)](https://github.com/binyaminblatt/ha-zmanim-forecast)** and add it under **Settings → Devices & Services → Add Integration**.
-2. Add `https://github.com/binyaminyblatt/ha-zmanim-card` in HACS / Home Assistant Marketplace (Custom repository → **Dashboard**) and install **Zmanim Card** (or copy `zmanim-card.js` to `config/www/zmanim-card.js` and register `/local/zmanim-card.js` as a JavaScript Module resource).
+
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=binyaminyblatt&repository=ha-zmanim-card&category=plugin)
+
+1. First, install **[Zmanim Forecast (`ha-zmanim-forecast`)](https://github.com/binyaminyblatt/ha-zmanim-forecast)** and add it under **Settings → Devices & Services → Add Integration**.
+2. **One-click HACS install:** Click the badge above to add `binyaminyblatt/ha-zmanim-card` to HACS and install **Zmanim Card** (or add `https://github.com/binyaminyblatt/ha-zmanim-card` as a custom repository → **Dashboard**, or copy `zmanim-card.js` to `config/www/zmanim-card.js` and register `/local/zmanim-card.js` as a JavaScript Module resource).
 3. Add **Custom: Zmanim Card** (`custom:zmanim-card`) to any dashboard.
