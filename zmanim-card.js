@@ -1,11 +1,18 @@
 /**
- * Zmanim Card v2.0.0 — Endless-scroll Halachic Times & Hebrew Calendar card for Home Assistant
+ * Zmanim Card v2.1.0 — Endless-scroll Halachic Times & Hebrew Calendar card for Home Assistant
  *
  * Powered by Home Assistant's built-in `hdate` library via the `zmanim_forecast`
- * companion integration (no custom solar/NOAA math).
+ * companion integration (no custom solar/NOAA math), with optional ChaiTables
+ * (`chaitables`) sunrise/sunset override.
  */
 
-const CARD_VERSION = "2.0.0";
+const CARD_VERSION = "2.1.0";
+
+const CHAITABLES_SOURCE_MAP = {
+  chaitables_visible: { sunrise: "visible_sunrise", sunset: "visible_sunset" },
+  chaitables_mishor: { sunrise: "mishor_sunrise", sunset: "mishor_sunset" },
+  chaitables_astronomical: { sunrise: "astronomical_sunrise", sunset: "astronomical_sunset" },
+};
 
 const ZMANIM_CATALOG = [
   { key: "alot_hashachar",        he: "עלות השחר",          en: "Alot HaShachar (Dawn)",        defaultOn: true },
@@ -78,6 +85,8 @@ class ZmanimCard extends HTMLElement {
       title: "",
       language: "he",
       time_format: "12h",
+      show_seconds: false,
+      sunrise_sunset_source: "zmanim_forecast",
       highlight_position: 3,
       visible_rows: 10,
       auto_reset_seconds: 30,
@@ -111,6 +120,7 @@ class ZmanimCard extends HTMLElement {
     this._serviceMissing = false;
     this._fetching = false;
     this._lastShabbatLocked = false;
+    this._lastRenderedYMDKey = null;
   }
 
   setConfig(config) {
@@ -120,6 +130,8 @@ class ZmanimCard extends HTMLElement {
       title: config.title ?? "",
       language: config.language ?? "he",
       time_format: config.time_format ?? "12h",
+      show_seconds: config.show_seconds === true,
+      sunrise_sunset_source: config.sunrise_sunset_source ?? "zmanim_forecast",
       highlight_position: Math.max(1, Math.min(12, parseInt(config.highlight_position ?? 3, 10) || 3)),
       visible_rows: Math.max(4, Math.min(20, parseInt(config.visible_rows ?? 10, 10) || 10)),
       row_height: config.row_height ?? 44,
@@ -158,6 +170,9 @@ class ZmanimCard extends HTMLElement {
 
   connectedCallback() {
     this._startTicker();
+    if (this._rendered) {
+      this._updateHighlightAndClock();
+    }
   }
 
   disconnectedCallback() {
@@ -184,8 +199,9 @@ class ZmanimCard extends HTMLElement {
     if (!this._hass || this._fetching) return false;
     this._fetching = true;
     try {
+      const startDateStr = ymdKey(startYMD.y, startYMD.m, startYMD.d);
       const serviceData = {
-        start_date: ymdKey(startYMD.y, startYMD.m, startYMD.d),
+        start_date: startDateStr,
         days: count,
       };
       if (this._config.in_israel !== null && this._config.in_israel !== undefined) {
@@ -198,7 +214,7 @@ class ZmanimCard extends HTMLElement {
         serviceData.havdalah_offset = this._config.havdalah_minutes;
       }
 
-      const resp = await this._hass.callWS({
+      const zmanimPromise = this._hass.callWS({
         type: "call_service",
         domain: "zmanim_forecast",
         service: "get_zmanim",
@@ -206,11 +222,39 @@ class ZmanimCard extends HTMLElement {
         return_response: true,
       });
 
+      const chaiMap = CHAITABLES_SOURCE_MAP[this._config.sunrise_sunset_source];
+      const shouldFetchChai = Boolean(chaiMap && this._hass?.services?.chaitables?.get_times);
+      const chaiPromise = shouldFetchChai
+        ? this._hass
+            .callWS({
+              type: "call_service",
+              domain: "chaitables",
+              service: "get_times",
+              service_data: {
+                start_date: startDateStr,
+                days: Math.min(60, Math.max(1, count)),
+              },
+              return_response: true,
+            })
+            .catch(() => null)
+        : Promise.resolve(null);
+
+      const [resp, chaiResp] = await Promise.all([zmanimPromise, chaiPromise]);
+
       const days = resp?.response?.days || resp?.days;
+      const chaiDays = chaiResp?.response?.days || chaiResp?.days || null;
       if (days && typeof days === "object") {
         this._serviceMissing = false;
         for (const [k, val] of Object.entries(days)) {
-          this._dayCache.set(k, val);
+          const chaiDay = chaiDays?.[k];
+          if (chaiMap && chaiDay && val?.zmanim) {
+            const mergedZmanim = { ...val.zmanim };
+            if (chaiDay[chaiMap.sunrise]) mergedZmanim.netz_hachama = chaiDay[chaiMap.sunrise];
+            if (chaiDay[chaiMap.sunset]) mergedZmanim.shkia = chaiDay[chaiMap.sunset];
+            this._dayCache.set(k, { ...val, zmanim: mergedZmanim });
+          } else {
+            this._dayCache.set(k, val);
+          }
         }
         return true;
       }
@@ -289,12 +333,16 @@ class ZmanimCard extends HTMLElement {
 
   _formatTime(ms, tz) {
     const use24 = this._config.time_format === "24h";
-    return new Date(ms).toLocaleTimeString(use24 ? "en-GB" : "en-US", {
+    const opts = {
       timeZone: tz,
       hour: use24 ? "2-digit" : "numeric",
       minute: "2-digit",
       hour12: !use24,
-    });
+    };
+    if (this._config.show_seconds) {
+      opts.second = "2-digit";
+    }
+    return new Date(ms).toLocaleTimeString(use24 ? "en-GB" : "en-US", opts);
   }
 
   _formatGregorianBanner(y, m, d, tz) {
@@ -373,6 +421,7 @@ class ZmanimCard extends HTMLElement {
     const tz = this._getTimeZone();
     const now = Date.now();
     const todayYMD = getZonedYMD(new Date(now), tz);
+    this._lastRenderedYMDKey = ymdKey(todayYMD.y, todayYMD.m, todayYMD.d);
     const isHe = this._config.language !== "en";
     const rowH = this._config.row_height || 44;
     const visibleRows = this._config.visible_rows || 10;
@@ -423,7 +472,7 @@ class ZmanimCard extends HTMLElement {
 
     const noticeHtml = this._serviceMissing
       ? `<div class="setup-notice">
-           Install the <strong>Zmanim Forecast</strong> integration (<code>zmanim_forecast</code>) to load future days from Home Assistant's <code>hdate</code> engine.
+           Install the <a href="https://github.com/binyaminyblatt/ha-zmanim-forecast" target="_blank" rel="noopener noreferrer"><strong>Zmanim Forecast</strong></a> integration (<code>zmanim_forecast</code>) to load future days from Home Assistant's <code>hdate</code> engine.
          </div>`
       : "";
 
@@ -510,6 +559,7 @@ class ZmanimCard extends HTMLElement {
           margin: 8px 12px 0; padding: 8px 12px; border-radius: 8px; font-size: 12px;
           background: rgba(255, 193, 7, 0.14); border: 1px solid rgba(255, 193, 7, 0.35); color: ${goldSoft};
         }
+        .setup-notice a { color: ${goldColor}; text-decoration: underline; }
         .day-banner {
           display: flex; align-items: center; justify-content: space-between; gap: 8px;
           direction: ${isHe ? "rtl" : "ltr"}; padding: 6px 12px; margin: 8px 0 6px; border-radius: 8px;
@@ -735,10 +785,18 @@ class ZmanimCard extends HTMLElement {
     if (!this._rendered || !this.shadowRoot) return;
     const now = Date.now();
     const tz = this._getTimeZone();
+    const todayYMD = getZonedYMD(new Date(now), tz);
+    const todayKey = ymdKey(todayYMD.y, todayYMD.m, todayYMD.d);
+    const dateChanged = todayKey !== this._lastRenderedYMDKey;
     const lockedNow = this._isShabbatLocked(now, tz);
-    if (lockedNow !== this._lastShabbatLocked) {
-      this._userScrolled = false;
-      this._renderAll(true);
+    if (dateChanged || lockedNow !== this._lastShabbatLocked) {
+      if (lockedNow !== this._lastShabbatLocked) {
+        this._userScrolled = false;
+      }
+      this._renderAll(!this._userScrolled);
+      if (dateChanged && this._hass) {
+        this._loadRangeAndRender(0, Math.max(14, this._daysLoaded + 1), !this._userScrolled);
+      }
       return;
     }
 
@@ -857,10 +915,22 @@ class ZmanimCardEditor extends HTMLElement {
           <label class="field">Auto-Reset Scroll (seconds, 0 = off)<input type="number" id="f_auto_reset_seconds" min="0" max="600" value="${cfg.auto_reset_seconds ?? 30}" /></label>
           <label class="field">Highlight Color (optional hex)<input type="text" id="f_highlight_color" value="${cfg.highlight_color ?? ""}" placeholder="Default (#ffd54f)" /></label>
         </div>
+        <div class="row">
+          <label class="field">Sunrise & Sunset Source
+            <select id="f_sunrise_sunset_source">
+              <option value="zmanim_forecast" ${(cfg.sunrise_sunset_source ?? "zmanim_forecast") === "zmanim_forecast" ? "selected" : ""}>Zmanim Forecast (Default)</option>
+              <option value="chaitables_visible" ${cfg.sunrise_sunset_source === "chaitables_visible" ? "selected" : ""}>ChaiTables — Visible Sunrise / Sunset</option>
+              <option value="chaitables_mishor" ${cfg.sunrise_sunset_source === "chaitables_mishor" ? "selected" : ""}>ChaiTables — Mishor (Sea-Level)</option>
+              <option value="chaitables_astronomical" ${cfg.sunrise_sunset_source === "chaitables_astronomical" ? "selected" : ""}>ChaiTables — Astronomical</option>
+            </select>
+          </label>
+          <div></div>
+        </div>
         <div class="toggles">
           <label class="toggle"><input type="checkbox" id="f_show_header" ${cfg.show_header !== false ? "checked" : ""} />Show Hebrew Date Header</label>
           <label class="toggle"><input type="checkbox" id="f_show_jump_controls" ${cfg.show_jump_controls !== false ? "checked" : ""} />Show Quick Jump Buttons</label>
           <label class="toggle"><input type="checkbox" id="f_show_countdown" ${cfg.show_countdown !== false ? "checked" : ""} />Show Countdown</label>
+          <label class="toggle"><input type="checkbox" id="f_show_seconds" ${cfg.show_seconds === true ? "checked" : ""} />Show Seconds</label>
           <label class="toggle"><input type="checkbox" id="f_shabbat_lock" ${cfg.shabbat_lock !== false ? "checked" : ""} />Lock Scrolling on Shabbat & Yom Tov</label>
           <label class="toggle"><input type="checkbox" id="f_fill_height" ${cfg.fill_height === true ? "checked" : ""} />Fill Container Height</label>
         </div>
@@ -890,6 +960,7 @@ class ZmanimCardEditor extends HTMLElement {
     bindVal("f_appearance", "appearance");
     bindVal("f_auto_reset_seconds", "auto_reset_seconds", (v) => parseInt(v, 10));
     bindVal("f_highlight_color", "highlight_color");
+    bindVal("f_sunrise_sunset_source", "sunrise_sunset_source");
 
     const bindCheck = (id, key) => {
       const el = this.shadowRoot.getElementById(id);
@@ -899,6 +970,7 @@ class ZmanimCardEditor extends HTMLElement {
     bindCheck("f_show_header", "show_header");
     bindCheck("f_show_jump_controls", "show_jump_controls");
     bindCheck("f_show_countdown", "show_countdown");
+    bindCheck("f_show_seconds", "show_seconds");
     bindCheck("f_shabbat_lock", "shabbat_lock");
     bindCheck("f_fill_height", "fill_height");
 
