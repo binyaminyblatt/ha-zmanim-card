@@ -1,4 +1,4 @@
-# Zmanim Card for Home Assistant (`v2.1.0`)
+# Zmanim Card for Home Assistant (`v2.1.1`)
 
 An endless-scroll **Halachic Zmanim & Hebrew Calendar** Lovelace card for Home Assistant.
 
@@ -10,7 +10,7 @@ An endless-scroll **Halachic Zmanim & Hebrew Calendar** Lovelace card for Home A
 - **Pinned Upcoming Zman (`highlight_position`)**: Locks the next upcoming zman at your chosen row from the top (`1–10`). As times pass, rows shift upward automatically so the highlighted row stays in place.
 - **Endless Proactive Scrolling + Day Banners**: Scroll into tomorrow, Shabbat, and future weeks with Hebrew date, Gregorian date, and Parasha/Holiday badges on the date row. (Automatically refreshes day banners across midnight, including on Shabbat.)
 - **Optional ChaiTables Sunrise & Sunset (`sunrise_sunset_source`)**: Optionally override `netz_hachama` and `shkia` using your **[ChaiTables (`ha-chaitables`)](https://github.com/binyaminyblatt/ha-chaitables)** integration (`chaitables_visible`, `chaitables_mishor`, or `chaitables_astronomical`), falling back gracefully to `zmanim_forecast` if unavailable.
-- **Seconds Display (`show_seconds`)**: Toggle `HH:MM:SS` / `h:mm:ss AM/PM` formatting in the visual editor or YAML.
+- **Seconds Display (`show_seconds`)**: Toggle `HH:MM:SS` / `h:mm:ss AM/PM` formatting for sunrise (`netz_hachama`) and sunset (`shkia`) in the visual editor or YAML.
 - **Shabbat & Yom Tov Lock (`shabbat_lock`)**: Automatically locks scrolling and hides interactive jump controls from candle lighting until Havdalah.
 - **Live Countdown (`show_countdown`)**: Displays `בעוד X דק׳` / `in Xm` on the highlighted row.
 - **Inactivity Auto-Reset (`auto_reset_seconds`)**: Snaps smoothly back to the pinned position after inactivity.

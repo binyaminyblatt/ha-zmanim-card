@@ -1,12 +1,12 @@
 /**
- * Zmanim Card v2.1.0 — Endless-scroll Halachic Times & Hebrew Calendar card for Home Assistant
+ * Zmanim Card v2.1.1 — Endless-scroll Halachic Times & Hebrew Calendar card for Home Assistant
  *
  * Powered by Home Assistant's built-in `hdate` library via the `zmanim_forecast`
  * companion integration (no custom solar/NOAA math), with optional ChaiTables
  * (`chaitables`) sunrise/sunset override.
  */
 
-const CARD_VERSION = "2.1.0";
+const CARD_VERSION = "2.1.1";
 
 const CHAITABLES_SOURCE_MAP = {
   chaitables_visible: { sunrise: "visible_sunrise", sunset: "visible_sunset" },
@@ -331,7 +331,7 @@ class ZmanimCard extends HTMLElement {
     return m === 0 ? `in ${h}h` : `in ${h}h ${m}m`;
   }
 
-  _formatTime(ms, tz) {
+  _formatTime(ms, tz, zKey = null) {
     const use24 = this._config.time_format === "24h";
     const opts = {
       timeZone: tz,
@@ -339,7 +339,8 @@ class ZmanimCard extends HTMLElement {
       minute: "2-digit",
       hour12: !use24,
     };
-    if (this._config.show_seconds) {
+    const isSunriseOrSunset = zKey === "netz_hachama" || zKey === "shkia";
+    if (this._config.show_seconds && isSunriseOrSunset) {
       opts.second = "2-digit";
     }
     return new Date(ms).toLocaleTimeString(use24 ? "en-GB" : "en-US", opts);
@@ -687,7 +688,7 @@ class ZmanimCard extends HTMLElement {
               <span class="zman-name"><bdi>${e.label}</bdi></span>
               ${cdText ? `<span class="zman-countdown">${cdText}</span>` : ""}
             </span>
-            <span class="zman-time">${this._formatTime(e.t, tz)}</span>
+            <span class="zman-time">${this._formatTime(e.t, tz, e.key)}</span>
           </div>
         `;
       })
