@@ -8,6 +8,27 @@
 
 const CARD_VERSION = "2.1.1";
 
+function escapeHtml(val) {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeCssColor(val) {
+  if (typeof val !== "string") return "";
+  const trimmed = val.trim();
+  if (!trimmed) return "";
+  if (/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) return trimmed;
+  if (/^[a-zA-Z]{1,30}$/.test(trimmed)) return trimmed;
+  if (/^(rgb|rgba|hsl|hsla)\(\s*[0-9.%,\s/-]+\)$/.test(trimmed)) return trimmed;
+  if (/^var\(\s*--[a-zA-Z0-9_-]+(\s*,\s*[^;{}<>()"']+)?\)$/.test(trimmed)) return trimmed;
+  return "";
+}
+
 const CHAITABLES_SOURCE_MAP = {
   chaitables_visible: { sunrise: "visible_sunrise", sunset: "visible_sunset" },
   chaitables_mishor: { sunrise: "mishor_sunrise", sunset: "mishor_sunset" },
@@ -466,8 +487,9 @@ class ZmanimCard extends HTMLElement {
     const rowFutureBg = isThemeCard ? "var(--secondary-background-color, rgba(127, 127, 127, 0.1))" : "rgba(255, 255, 255, 0.05)";
     const bannerBg = isThemeCard ? "var(--secondary-background-color, rgba(127, 127, 127, 0.12))" : "rgba(255, 255, 255, 0.07)";
     const bannerBorder = isThemeCard ? "var(--divider-color, rgba(127, 127, 127, 0.2))" : "rgba(255, 255, 255, 0.1)";
-    const goldColor = this._config.highlight_color || (isThemeCard ? "var(--zman-highlight-color, #d97706)" : "#ffd54f");
-    const goldSoft = this._config.highlight_color || (isThemeCard ? "var(--zman-highlight-color, #d97706)" : "#ffe082");
+    const safeHighlight = sanitizeCssColor(this._config.highlight_color);
+    const goldColor = safeHighlight || (isThemeCard ? "var(--zman-highlight-color, #d97706)" : "#ffd54f");
+    const goldSoft = safeHighlight || (isThemeCard ? "var(--zman-highlight-color, #d97706)" : "#ffe082");
 
     const rowsHtml = days.map((day) => this._renderDayGroupHtml(day, now, nextKey, tz)).join("");
 
@@ -481,9 +503,9 @@ class ZmanimCard extends HTMLElement {
       ? `
         <div class="card-header">
           <div class="header-left">
-            ${this._config.title ? `<div class="card-title">${this._config.title}</div>` : ""}
-            <div class="header-hebrew"><bdi>${todayBlock ? todayBlock.hebStr : ""}</bdi></div>
-            ${todayBlock?.badge ? `<div class="header-badge">${todayBlock.badge}</div>` : ""}
+            ${this._config.title ? `<div class="card-title">${escapeHtml(this._config.title)}</div>` : ""}
+            <div class="header-hebrew"><bdi>${todayBlock ? escapeHtml(todayBlock.hebStr) : ""}</bdi></div>
+            ${todayBlock?.badge ? `<div class="header-badge">${escapeHtml(todayBlock.badge)}</div>` : ""}
           </div>
           ${
             this._config.show_jump_controls && !shabbatLocked && !this._serviceMissing
@@ -662,15 +684,15 @@ class ZmanimCard extends HTMLElement {
   _renderDayGroupHtml(day, now, nextKey, tz) {
     const isHe = this._config.language !== "en";
     const bannerHtml = `
-      <div class="day-banner ${day.offset === 0 ? "is-today" : ""}" data-day="${day.dayKey}" data-offset="${day.offset}">
+      <div class="day-banner ${day.offset === 0 ? "is-today" : ""}" data-day="${escapeHtml(day.dayKey)}" data-offset="${escapeHtml(day.offset)}">
         <div class="banner-main">
-          <span class="banner-rel">${day.relLabel}</span>
+          <span class="banner-rel">${escapeHtml(day.relLabel)}</span>
           <span class="banner-sep">•</span>
-          <span class="banner-heb"><bdi>${day.hebStr}</bdi></span>
+          <span class="banner-heb"><bdi>${escapeHtml(day.hebStr)}</bdi></span>
         </div>
         <div class="banner-sub">
-          ${day.badge ? `<span class="banner-badge">${day.badge}</span>` : ""}
-          <span class="banner-greg">${day.gregStr}</span>
+          ${day.badge ? `<span class="banner-badge">${escapeHtml(day.badge)}</span>` : ""}
+          <span class="banner-greg">${escapeHtml(day.gregStr)}</span>
         </div>
       </div>
     `;
@@ -683,17 +705,17 @@ class ZmanimCard extends HTMLElement {
         const accent = e.isCandleOrHavdalah && !passed ? "is-special" : "";
         const cdText = isNext && this._config.show_countdown ? this._formatCountdown(e.t - now, isHe) : "";
         return `
-          <div class="zman-row ${cls} ${accent}" data-id="${id}" data-ts="${e.t}">
+          <div class="zman-row ${cls} ${accent}" data-id="${escapeHtml(id)}" data-ts="${escapeHtml(e.t)}">
             <span class="zman-left-group">
-              <span class="zman-name"><bdi>${e.label}</bdi></span>
-              ${cdText ? `<span class="zman-countdown">${cdText}</span>` : ""}
+              <span class="zman-name"><bdi>${escapeHtml(e.label)}</bdi></span>
+              ${cdText ? `<span class="zman-countdown">${escapeHtml(cdText)}</span>` : ""}
             </span>
-            <span class="zman-time">${this._formatTime(e.t, tz, e.key)}</span>
+            <span class="zman-time">${escapeHtml(this._formatTime(e.t, tz, e.key))}</span>
           </div>
         `;
       })
       .join("");
-    return `<div class="day-group" data-offset="${day.offset}">${bannerHtml}${itemsHtml}</div>`;
+    return `<div class="day-group" data-offset="${escapeHtml(day.offset)}">${bannerHtml}${itemsHtml}</div>`;
   }
 
   async _appendMoreDays(count = 14) {
@@ -884,7 +906,7 @@ class ZmanimCardEditor extends HTMLElement {
       </style>
       <div class="editor">
         <div class="row">
-          <label class="field">Title (optional)<input type="text" id="f_title" value="${cfg.title ?? ""}" placeholder="Zmanim" /></label>
+          <label class="field">Title (optional)<input type="text" id="f_title" value="${escapeHtml(cfg.title ?? "")}" placeholder="Zmanim" /></label>
           <label class="field">Language
             <select id="f_language">
               <option value="he" ${cfg.language === "he" ? "selected" : ""}>Hebrew (עברית)</option>
@@ -894,8 +916,8 @@ class ZmanimCardEditor extends HTMLElement {
           </label>
         </div>
         <div class="row">
-          <label class="field">Upcoming Zman Position (from top)<input type="number" id="f_highlight_position" min="1" max="10" value="${cfg.highlight_position ?? 3}" /></label>
-          <label class="field">Visible Rows<input type="number" id="f_visible_rows" min="4" max="20" value="${cfg.visible_rows ?? 10}" /></label>
+          <label class="field">Upcoming Zman Position (from top)<input type="number" id="f_highlight_position" min="1" max="10" value="${escapeHtml(cfg.highlight_position ?? 3)}" /></label>
+          <label class="field">Visible Rows<input type="number" id="f_visible_rows" min="4" max="20" value="${escapeHtml(cfg.visible_rows ?? 10)}" /></label>
         </div>
         <div class="row">
           <label class="field">Time Format
@@ -913,8 +935,8 @@ class ZmanimCardEditor extends HTMLElement {
           </label>
         </div>
         <div class="row">
-          <label class="field">Auto-Reset Scroll (seconds, 0 = off)<input type="number" id="f_auto_reset_seconds" min="0" max="600" value="${cfg.auto_reset_seconds ?? 30}" /></label>
-          <label class="field">Highlight Color (optional hex)<input type="text" id="f_highlight_color" value="${cfg.highlight_color ?? ""}" placeholder="Default (#ffd54f)" /></label>
+          <label class="field">Auto-Reset Scroll (seconds, 0 = off)<input type="number" id="f_auto_reset_seconds" min="0" max="600" value="${escapeHtml(cfg.auto_reset_seconds ?? 30)}" /></label>
+          <label class="field">Highlight Color (optional hex)<input type="text" id="f_highlight_color" value="${escapeHtml(cfg.highlight_color ?? "")}" placeholder="Default (#ffd54f)" /></label>
         </div>
         <div class="row">
           <label class="field">Sunrise & Sunset Source
@@ -937,7 +959,7 @@ class ZmanimCardEditor extends HTMLElement {
         </div>
         <div class="section-title">Zmanim to Include</div>
         <div class="zmanim-grid">
-          ${ZMANIM_CATALOG.map((z) => `<label class="zman-check"><input type="checkbox" class="zman-cb" data-key="${z.key}" ${selected.has(z.key) ? "checked" : ""} /><span>${z.he} — ${z.en}</span></label>`).join("")}
+          ${ZMANIM_CATALOG.map((z) => `<label class="zman-check"><input type="checkbox" class="zman-cb" data-key="${escapeHtml(z.key)}" ${selected.has(z.key) ? "checked" : ""} /><span>${escapeHtml(z.he)} — ${escapeHtml(z.en)}</span></label>`).join("")}
         </div>
       </div>
     `;
