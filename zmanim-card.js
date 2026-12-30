@@ -1,12 +1,12 @@
 /**
- * Zmanim Card v2.1.1 — Endless-scroll Halachic Times & Hebrew Calendar card for Home Assistant
+ * Zmanim Card v2.1.2 — Endless-scroll Halachic Times & Hebrew Calendar card for Home Assistant
  *
  * Powered by Home Assistant's built-in `hdate` library via the `zmanim_forecast`
  * companion integration (no custom solar/NOAA math), with optional ChaiTables
  * (`chaitables`) sunrise/sunset override.
  */
 
-const CARD_VERSION = "2.1.1";
+const CARD_VERSION = "2.1.2";
 
 function escapeHtml(val) {
   if (val === null || val === undefined) return "";
